@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "bun --watch src/main.ts",
-    "start": "bun src/main.ts",
+    "dev": "tsc-watch -p tsconfig.json --onSuccess \"node dist/main.js\"",
+    "start": "npm run build && node dist/main.js",
     "build": "tsc -p tsconfig.json",
-    "dev:node": "tsc-watch -p tsconfig.json --onSuccess \"node dist/main.js\"",
-    "start:node": "npm run build && node dist/main.js",
+    "dev:bun": "bun --watch src/main.ts",
+    "start:bun": "bun src/main.ts",
     "test": "bun test src",
     "test:integration": "bun test test/integration",
     "test:concurrency": "bun test test/concurrency",
@@ -30,8 +30,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.5.0",
+    "bun-types": "^1.4.5",
     "tsc-watch": "^6.2.1",
-    "typescript": "^5.6.0",
-    "vitest": "^3.2.7"
+    "typescript": "^5.6.0"
   }
 }
