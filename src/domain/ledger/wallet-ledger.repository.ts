@@ -1,0 +1,10 @@
+import { WalletLedgerEntry } from './wallet-ledger-entry.entity';
+import { Money } from '@shared/domain/value-objects/money';
+
+export interface LedgerCursor { createdAt: string; id: string; }
+
+export interface WalletLedgerRepository {
+  append(entry: WalletLedgerEntry): Promise<void>;
+  findByWallet(walletId: string, cursor: LedgerCursor | null, limit: number): Promise<WalletLedgerEntry[]>;
+  sumByWallet(walletId: string): Promise<Money>;
+}
