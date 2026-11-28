@@ -13,12 +13,12 @@
     "resolveJsonModule": true,
     "types": ["node", "bun-types"],
     "outDir": "dist",
-    "baseUrl": ".",
+    "rootDir": "src",
     "paths": {
-      "@shared/*": ["src/shared/*"],
-      "@domain/*": ["src/domain/*"],
-      "@app/*": ["src/application/*"],
-      "@infra/*": ["src/infra/*"]
+      "@shared/*": ["./src/shared/*"],
+      "@domain/*": ["./src/domain/*"],
+      "@app/*": ["./src/application/*"],
+      "@infra/*": ["./src/infra/*"]
     }
   },
   "include": ["src", "test", "migrations"]
