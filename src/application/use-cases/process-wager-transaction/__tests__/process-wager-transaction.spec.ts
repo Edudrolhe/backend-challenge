@@ -39,6 +39,12 @@ class FakeTxRepo {
     return null;
   }
   async findByExternal(p: string, e: string) { return this.byExternal.get(`${p}:${e}`) ?? null; }
+  async findProcessedByReference(referenceTransactionId: string, kind: WagerTransactionKind) {
+    for (const t of this.byKey.values()) {
+      if (t.referenceTransactionId === referenceTransactionId && t.kind === kind && t.status === 'PROCESSED') return t;
+    }
+    return null;
+  }
   async findPendingReference() { return []; }
   async create(t: WagerTransaction) {
     this.byKey.set(t.idempotencyKey, t);
@@ -51,6 +57,9 @@ class FakeLedgerRepo {
   entries: WalletLedgerEntry[] = [];
   async append(e: WalletLedgerEntry) { this.entries.push(e); }
   async findByWallet() { return this.entries; }
+  async findByWalletAndTransaction(walletId: string, transactionId: string) {
+    return this.entries.find((e) => e.walletId === walletId && e.transactionId === transactionId) ?? null;
+  }
   async sumByWallet() { return Money.zero('BRL'); }
 }
 

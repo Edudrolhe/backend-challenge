@@ -19,7 +19,7 @@ export class Money {
     const raw = props.amount.trim();
     if (raw === '') throw new InvalidMoneyError('empty amount');
     if (/e/i.test(raw)) throw new InvalidMoneyError('scientific notation not allowed');
-    if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) {
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
       throw new InvalidMoneyError(`invalid amount format: ${raw}`);
     }
     if (!/^[A-Z]{3}$/.test(props.currency)) {
@@ -27,6 +27,7 @@ export class Money {
     }
     const dec = new Decimal(raw);
     if (!dec.isFinite()) throw new InvalidMoneyError('non-finite');
+    if (dec.isNegative()) throw new InvalidMoneyError('negative amount not allowed');
     return new Money(dec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP), props.currency);
   }
 

@@ -2,47 +2,41 @@
 
 Sistema financeiro distribuído para processar apostas de múltiplos provedores.
 
-## Stack
-Node.js/npm · TypeScript strict · NestJS · MikroORM · PostgreSQL · AWS SQS (LocalStack) · Docker Compose (Bun opcional)
+## Stack (obrigatória)
+- **Runtime / package manager / test runner:** Bun 1.x
+- **Linguagem:** TypeScript em modo estrito
+- **Framework:** NestJS
+- **Banco:** PostgreSQL
+- **Mensageria:** AWS SQS via LocalStack ou MiniStack
+- **Orquestração local:** Docker Compose
+- **Migrations:** versionadas e reversíveis
 
 ## Setup
 
 ```bash
 cp .env.example .env
 docker compose up -d
-npm install
-npx mikro-orm migration:up
-npm run dev
+bun install
+bunx mikro-orm migration:up
+bun run dev
 ```
 
 ### Testes
 
 ```bash
-# com Bun (conforme enunciado)
 bun test
 bun test test/integration
 bun test test/concurrency
 ```
 
-> Observação: neste ambiente `bun` não está instalado; os testes foram validados com Vitest usando alias `bun:test`.
-
 ## Comandos
 
 ```bash
+bun install
 bun run dev
 bun test
 bunx mikro-orm migration:up
 bunx mikro-orm migration:down
-```
-
-Equivalentes npm:
-
-```bash
-npm run dev
-npm run build
-npm run start
-npx mikro-orm migration:up
-npx mikro-orm migration:down
 ```
 
 ## Decisões resumidas

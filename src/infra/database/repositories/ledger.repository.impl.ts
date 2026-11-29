@@ -37,6 +37,11 @@ export class LedgerRepositoryImpl implements WalletLedgerRepository {
     return rows.map(LedgerEntryMapper.toDomain);
   }
 
+  async findByWalletAndTransaction(walletId: string, transactionId: string): Promise<WalletLedgerEntry | null> {
+    const entity = await this.em.findOne(LedgerEntryPersistenceEntity, { walletId, transactionId });
+    return entity ? LedgerEntryMapper.toDomain(entity) : null;
+  }
+
   async sumByWallet(walletId: string): Promise<Money> {
     const row = await this.em.getConnection().execute<{ sum: string; currency: string }[]>(
       `SELECT

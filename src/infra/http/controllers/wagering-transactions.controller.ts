@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ProcessWagerTransactionUseCase } from '@app/use-cases/process-wager-transaction/process-wager-transaction.use-case.js';
 import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository.js';
 import { UnitOfWork, UOW } from '@infra/database/unit-of-work/mikro-orm-unit-of-work.js';
@@ -19,8 +19,10 @@ export class WageringTransactionsController {
     @Body() body: unknown,
   ) {
     if (!idempotencyKey) {
-      
-      throw new Error('Missing Idempotency-Key header');
+      throw new BadRequestException({
+        code: 'MISSING_IDEMPOTENCY_KEY',
+        message: 'Idempotency-Key header is required',
+      });
     }
     const dto = submitTransactionSchema.parse(body);
     const out = await this.process.execute({

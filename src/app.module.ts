@@ -15,6 +15,7 @@ import { CreateWalletUseCase } from '@app/use-cases/create-wallet/create-wallet.
 import { ProcessWagerTransactionUseCase } from '@app/use-cases/process-wager-transaction/process-wager-transaction.use-case';
 import { ReprocessPendingReferenceUseCase } from '@app/use-cases/reprocess-pending-reference/reprocess-pending-reference.use-case';
 import { ReconcileWalletUseCase } from '@app/use-cases/reconcile-wallet/reconcile-wallet.use-case';
+import { GetWalletUseCase } from '@app/use-cases/get-wallet/get-wallet.use-case';
 import { GetWalletLedgerUseCase } from '@app/use-cases/get-wallet-ledger/get-wallet-ledger.use-case';
 
 import { HealthController } from '@infra/http/controllers/health.controller';
@@ -92,8 +93,13 @@ Object.assign(process.env, env);
     },
     {
       provide: ReconcileWalletUseCase,
-      useFactory: (uow: UnitOfWork, w: any, l: any) => new ReconcileWalletUseCase(uow, w, l),
-      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory'],
+      useFactory: (uow: UnitOfWork, w: any, l: any, m: MetricsService) => new ReconcileWalletUseCase(uow, w, l, m),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory', MetricsService],
+    },
+    {
+      provide: GetWalletUseCase,
+      useFactory: (uow: UnitOfWork, w: any) => new GetWalletUseCase(uow, w),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory'],
     },
     {
       provide: GetWalletLedgerUseCase,

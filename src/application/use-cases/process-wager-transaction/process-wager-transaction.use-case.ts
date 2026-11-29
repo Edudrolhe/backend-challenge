@@ -44,7 +44,7 @@ export class ProcessWagerTransactionUseCase {
     private readonly metrics?: MetricsService,
   ) {}
 
-  async execute(input: ProcessWagerTransactionInput): Promise<ProcessWagerTransactionOutput> {
+  async execute(input: ProcessWagerTransactionInput, existingEm?: any): Promise<ProcessWagerTransactionOutput> {
     const start = Date.now();
     const money = Money.from(input.money);
     const payloadHash = PayloadHashService.compute({
@@ -60,7 +60,7 @@ export class ProcessWagerTransactionUseCase {
       referenceExternalTransactionId: input.referenceExternalTransactionId,
     });
 
-    return this.uow.run(async (em) => {
+    const run = async (em: any): Promise<ProcessWagerTransactionOutput> => {
       const wallets = this.wallets(em);
       const txs = this.transactions(em);
       const ledger = this.ledger(em);
@@ -82,10 +82,12 @@ export class ProcessWagerTransactionUseCase {
           throw new IdempotencyConflictError();
         }
         const wallet = await wallets.findById(existing.walletId);
+        const entry = await ledger.findByWalletAndTransaction(existing.walletId, existing.id);
+        const observedBalance = entry?.balanceAfter ?? wallet?.balance ?? Money.zero(money.currency);
         return done({
           transactionId: existing.id,
           status: existing.status,
-          balance: (wallet?.balance ?? Money.zero(money.currency)).toJSON(),
+          balance: observedBalance.toJSON(),
           idempotentReplay: true,
           failureCode: existing.failureCode,
         });
@@ -100,10 +102,12 @@ export class ProcessWagerTransactionUseCase {
         if (!existingAfterLock.matchesPayload(payloadHash)) {
           throw new IdempotencyConflictError();
         }
+        const entry = await ledger.findByWalletAndTransaction(existingAfterLock.walletId, existingAfterLock.id);
+        const observedBalance = entry?.balanceAfter ?? wallet.balance;
         return done({
           transactionId: existingAfterLock.id,
           status: existingAfterLock.status,
-          balance: wallet.balance.toJSON(),
+          balance: observedBalance.toJSON(),
           idempotentReplay: true,
           failureCode: existingAfterLock.failureCode,
         });
@@ -188,9 +192,8 @@ export class ProcessWagerTransactionUseCase {
             failureCode: tx.failureCode,
           });
         }
-        const priorReversals = await txs.findByIdempotencyKey(`reversal:${reference.id}:${tx.kind}`);
-        const priorList = priorReversals ? [priorReversals] : [];
-        if (ReversalRules.alreadyReversedBy(tx.kind, priorList)) {
+        const priorReversal = await txs.findProcessedByReference(reference.id, tx.kind);
+        if (priorReversal) {
           tx.reject(FailureCode.REFERENCE_ALREADY_REVERSED);
           await txs.create(tx);
           await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
@@ -296,7 +299,10 @@ export class ProcessWagerTransactionUseCase {
         balance: wallet.balance.toJSON(),
         idempotentReplay: false,
       });
-    });
+    };
+
+    if (existingEm) return run(existingEm);
+    return this.uow.run(run);
   }
 
   private rejectedEvent(tx: WagerTransaction, input: ProcessWagerTransactionInput) {

@@ -135,7 +135,7 @@ export class WagerTransactionConsumer implements OnModuleInit, OnModuleDestroy {
           money: parsed.data.money,
           referenceExternalTransactionId: parsed.data.referenceExternalTransactionId,
           correlationId: parsed.messageId,
-        });
+        }, em);
 
         const msg = found ?? InboxMessage.receive({
           messageId: parsed.messageId,

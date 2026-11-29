@@ -2,6 +2,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 
 import { WagerTransaction } from '@domain/wager-transaction/wager-transaction.entity.js';
 import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository.js';
+import { WagerTransactionKind } from '@domain/wager-transaction/wager-transaction.kind.js';
 import { WagerTransactionStatus } from '@domain/wager-transaction/wager-transaction.status.js';
 
 import { WagerTransactionPersistenceEntity } from '../entities/wager-transaction.persistence-entity.js';
@@ -24,6 +25,15 @@ export class WagerTransactionRepositoryImpl implements WagerTransactionRepositor
     const entity = await this.em.findOne(WagerTransactionPersistenceEntity, {
       providerId,
       externalTransactionId: extId,
+    });
+    return entity ? WagerTransactionMapper.toDomain(entity) : null;
+  }
+
+  async findProcessedByReference(referenceTransactionId: string, kind: WagerTransactionKind): Promise<WagerTransaction | null> {
+    const entity = await this.em.findOne(WagerTransactionPersistenceEntity, {
+      referenceTransactionId,
+      kind,
+      status: WagerTransactionStatus.Processed,
     });
     return entity ? WagerTransactionMapper.toDomain(entity) : null;
   }
