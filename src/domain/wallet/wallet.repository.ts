@@ -1,4 +1,4 @@
-import { Wallet } from './wallet.entity';
+import { Wallet } from './wallet.entity.js';
 
 export interface WalletRepository {
   findById(id: string): Promise<Wallet | null>;

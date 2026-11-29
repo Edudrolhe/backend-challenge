@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { InvalidMoneyError } from '../errors/invalid-money.error';
+import { InvalidMoneyError } from '../errors/invalid-money.error.js';
 
 export interface MoneyProps {
   amount: string;

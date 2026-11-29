@@ -1,11 +1,11 @@
 import { Money } from '@shared/domain/value-objects/money';
 import { FailureCode } from '@shared/domain/types/failure-code';
 import { InvalidTransactionStateError } from '@shared/domain/errors/invalid-transaction-state.error';
-import { WagerTransactionKind } from './wager-transaction.kind';
-import { WagerTransactionStatus, isTerminal } from './wager-transaction.status';
+import { WagerTransactionKind } from './wager-transaction.kind.js';
+import { WagerTransactionStatus, isTerminal } from './wager-transaction.status.js';
 import { LedgerDirection } from '@domain/ledger/ledger-direction';
 import { WagerRules } from '@domain/rules/wager-rules';
-import type { WagerTransactionLike } from './wager-transaction.types';
+import type { WagerTransactionLike } from './wager-transaction.types.js';
 
 export interface CreateWagerTransactionProps {
   id: string;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Money } from '@shared/domain/value-objects/money';
-import { WalletLedgerEntry } from '../wallet-ledger-entry.entity';
-import { LedgerDirection } from '../ledger-direction';
+import { WalletLedgerEntry } from '../wallet-ledger-entry.entity.js';
+import { LedgerDirection } from '../ledger-direction.js';
 
 const brl = (a: string) => Money.from({ amount: a, currency: 'BRL' });
 const base = { id: 'l1', walletId: 'w1', transactionId: 't1', createdAt: new Date() };

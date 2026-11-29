@@ -1,4 +1,4 @@
-import { IntegrationEvent, IntegrationEventProps } from './integration-event';
+import { IntegrationEvent, IntegrationEventProps } from './integration-event.js';
 
 export interface WagerTransactionPendingReferenceData {
   transactionId: string;

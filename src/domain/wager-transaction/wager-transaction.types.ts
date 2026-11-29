@@ -1,7 +1,7 @@
 import type { Money } from '@shared/domain/value-objects/money';
 import type { FailureCode } from '@shared/domain/types/failure-code';
-import type { WagerTransactionKind } from './wager-transaction.kind';
-import type { WagerTransactionStatus } from './wager-transaction.status';
+import type { WagerTransactionKind } from './wager-transaction.kind.js';
+import type { WagerTransactionStatus } from './wager-transaction.status.js';
 
 /** Contrato mínimo usado pelas regras de negócio — não é a entidade. */
 export interface WagerTransactionLike {

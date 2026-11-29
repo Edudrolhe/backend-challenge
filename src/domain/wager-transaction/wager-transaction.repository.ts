@@ -1,4 +1,4 @@
-import { WagerTransaction } from './wager-transaction.entity';
+import { WagerTransaction } from './wager-transaction.entity.js';
 
 export interface WagerTransactionRepository {
   findById(id: string): Promise<WagerTransaction | null>;

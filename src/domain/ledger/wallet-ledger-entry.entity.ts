@@ -1,5 +1,5 @@
 import { Money } from '@shared/domain/value-objects/money';
-import { LedgerDirection } from './ledger-direction';
+import { LedgerDirection } from './ledger-direction.js';
 
 export interface CreateLedgerEntryProps {
   id: string;

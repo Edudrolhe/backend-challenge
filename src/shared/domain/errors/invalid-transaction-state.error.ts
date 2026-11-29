@@ -1,4 +1,4 @@
-import { DomainError } from './domain-error';
+import { DomainError } from './domain-error.js';
 export class InvalidTransactionStateError extends DomainError {
   readonly code = 'INVALID_STATE';
   constructor(from: string, to: string) {

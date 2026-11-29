@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Money } from '@shared/domain/value-objects/money';
-import { Wallet } from '../wallet.entity';
+import { Wallet } from '../wallet.entity.js';
 import { InsufficientFundsError } from '@shared/domain/errors/insufficient-funds.error';
 
 const brl = (a: string) => Money.from({ amount: a, currency: 'BRL' });

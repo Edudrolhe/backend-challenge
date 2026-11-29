@@ -1,4 +1,4 @@
-import { IntegrationEvent, IntegrationEventProps } from './integration-event';
+import { IntegrationEvent, IntegrationEventProps } from './integration-event.js';
 import type { MoneyProps } from '@shared/domain/value-objects/money';
 
 export interface WagerTransactionProcessedData {

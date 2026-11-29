@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Money } from '../money';
+import { Money } from '../money.js';
 
 describe('Money', () => {
   test('accepts valid decimal string', () => {

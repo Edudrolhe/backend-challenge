@@ -1,4 +1,4 @@
-import { OutboxMessage } from './outbox-message.entity';
+import { OutboxMessage } from './outbox-message.entity.js';
 
 export interface OutboxRepository {
   save(msg: OutboxMessage): Promise<void>;

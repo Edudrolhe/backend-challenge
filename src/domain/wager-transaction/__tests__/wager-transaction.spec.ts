@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Money } from '@shared/domain/value-objects/money';
-import { WagerTransaction } from '../wager-transaction.entity';
-import { WagerTransactionKind } from '../wager-transaction.kind';
-import { WagerTransactionStatus } from '../wager-transaction.status';
+import { WagerTransaction } from '../wager-transaction.entity.js';
+import { WagerTransactionKind } from '../wager-transaction.kind.js';
+import { WagerTransactionStatus } from '../wager-transaction.status.js';
 import { LedgerDirection } from '@domain/ledger/ledger-direction';
 
 const brl = (a: string) => Money.from({ amount: a, currency: 'BRL' });

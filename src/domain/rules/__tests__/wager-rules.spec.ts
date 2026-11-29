@@ -3,7 +3,7 @@ import { Money } from '@shared/domain/value-objects/money';
 import { WagerTransactionKind } from '@domain/wager-transaction/wager-transaction.kind';
 import { WagerTransactionStatus } from '@domain/wager-transaction/wager-transaction.status';
 import { LedgerDirection } from '@domain/ledger/ledger-direction';
-import { WagerRules } from '../wager-rules';
+import { WagerRules } from '../wager-rules.js';
 import type { WagerTransactionLike } from '@domain/wager-transaction/wager-transaction.types';
 
 const brl = (a: string) => Money.from({ amount: a, currency: 'BRL' });

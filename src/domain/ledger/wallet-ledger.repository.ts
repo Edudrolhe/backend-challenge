@@ -1,4 +1,4 @@
-import { WalletLedgerEntry } from './wallet-ledger-entry.entity';
+import { WalletLedgerEntry } from './wallet-ledger-entry.entity.js';
 import { Money } from '@shared/domain/value-objects/money';
 
 export interface LedgerCursor { createdAt: string; id: string; }
