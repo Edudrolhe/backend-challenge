@@ -1,0 +1,285 @@
+import { randomUUID } from 'crypto';
+import { Money } from '@shared/domain/value-objects/money';
+import { FailureCode } from '@shared/domain/types/failure-code';
+import { WagerTransaction, WagerTransactionState } from '@domain/wager-transaction/wager-transaction.entity';
+import { WagerTransactionKind } from '@domain/wager-transaction/wager-transaction.kind';
+import { WagerTransactionStatus } from '@domain/wager-transaction/wager-transaction.status';
+import { Wallet } from '@domain/wallet/wallet.entity';
+import { WalletLedgerEntry } from '@domain/ledger/wallet-ledger-entry.entity';
+import { LedgerDirection } from '@domain/ledger/ledger-direction';
+import { OutboxMessage } from '@domain/outbox/outbox-message.entity';
+import { WalletBalanceChanged } from '@domain/events/wallet-balance-changed';
+import { WagerTransactionProcessed } from '@domain/events/wager-transaction-processed';
+import { WagerTransactionRejected } from '@domain/events/wager-transaction-rejected';
+import { WagerTransactionPendingReference } from '@domain/events/wager-transaction-pending-reference';
+import { WagerRules } from '@domain/rules/wager-rules';
+import { ReferenceRules } from '@domain/rules/reference-rules';
+import { ReversalRules } from '@domain/rules/reversal-rules';
+import { WalletRepository } from '@domain/wallet/wallet.repository';
+import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository';
+import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository';
+import { OutboxRepository } from '@domain/outbox/outbox.repository';
+import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import { PayloadHashService } from '@app/services/payload-hash.service';
+import { ProcessWagerTransactionInput, ProcessWagerTransactionOutput } from './process-wager-transaction.dto';
+
+export class IdempotencyConflictError extends Error {
+  readonly code = FailureCode.PAYLOAD_CONFLICT;
+  constructor() { super('Idempotency key reused with different payload'); }
+}
+
+export class WalletNotFoundError extends Error {
+  readonly code = FailureCode.WALLET_NOT_FOUND;
+  constructor() { super('Wallet not found'); }
+}
+
+export class ProcessWagerTransactionUseCase {
+  constructor(
+    private readonly uow: UnitOfWork,
+    private readonly wallets: (em: any) => WalletRepository,
+    private readonly transactions: (em: any) => WagerTransactionRepository,
+    private readonly ledger: (em: any) => WalletLedgerRepository,
+    private readonly outbox: (em: any) => OutboxRepository,
+  ) {}
+
+  async execute(input: ProcessWagerTransactionInput): Promise<ProcessWagerTransactionOutput> {
+    const money = Money.from(input.money);
+    const payloadHash = PayloadHashService.compute({
+      providerId: input.providerId,
+      externalTransactionId: input.externalTransactionId,
+      playerId: input.playerId,
+      walletId: input.walletId,
+      roundId: input.roundId,
+      gameId: input.gameId,
+      kind: input.kind,
+      amount: money.toJSON().amount,
+      currency: money.currency,
+      referenceExternalTransactionId: input.referenceExternalTransactionId,
+    });
+
+    return this.uow.run(async (em) => {
+      const wallets = this.wallets(em);
+      const txs = this.transactions(em);
+      const ledger = this.ledger(em);
+      const outbox = this.outbox(em);
+
+      
+      const existing = await txs.findByIdempotencyKey(input.idempotencyKey);
+      if (existing) {
+        if (!existing.matchesPayload(payloadHash)) {
+          throw new IdempotencyConflictError();
+        }
+        const wallet = await wallets.findById(existing.walletId);
+        return {
+          transactionId: existing.id,
+          status: existing.status,
+          balance: (wallet?.balance ?? Money.zero(money.currency)).toJSON(),
+          idempotentReplay: true,
+          failureCode: existing.failureCode,
+        };
+      }
+
+      
+      const wallet = await wallets.findByIdForUpdate(input.walletId);
+      if (!wallet) throw new WalletNotFoundError();
+
+      
+      const tx = WagerTransaction.create({
+        id: randomUUID(),
+        providerId: input.providerId,
+        externalTransactionId: input.externalTransactionId,
+        idempotencyKey: input.idempotencyKey,
+        payloadHash,
+        walletId: input.walletId,
+        playerId: input.playerId,
+        roundId: input.roundId,
+        gameId: input.gameId,
+        kind: input.kind,
+        money,
+        referenceExternalTransactionId: input.referenceExternalTransactionId,
+        createdAt: new Date(),
+      });
+
+      
+      let reference: WagerTransaction | null = null;
+      if (WagerRules.requiresReference(input.kind)) {
+        reference = await txs.findByExternal(
+          input.providerId,
+          input.referenceExternalTransactionId!,
+        );
+        if (!reference || reference.status !== WagerTransactionStatus.Processed) {
+          tx.markPendingReference();
+          await txs.create(tx);
+          await outbox.save(OutboxMessage.enqueue(
+            WagerTransactionPendingReference.from({
+              eventId: randomUUID(),
+              aggregateId: tx.id,
+              correlationId: input.correlationId ?? tx.id,
+              occurredAt: new Date(),
+              data: {
+                transactionId: tx.id,
+                providerId: tx.providerId,
+                externalTransactionId: tx.externalTransactionId,
+                walletId: tx.walletId,
+                referenceExternalTransactionId: input.referenceExternalTransactionId!,
+              },
+            }),
+          ));
+          return {
+            transactionId: tx.id,
+            status: tx.status,
+            balance: wallet.balance.toJSON(),
+            idempotentReplay: false,
+          };
+        }
+
+        
+        const refCheck = ReferenceRules.validate(tx, reference);
+        if (!refCheck.ok) {
+          tx.reject(refCheck.failureCode!);
+          await txs.create(tx);
+          await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
+          return {
+            transactionId: tx.id,
+            status: tx.status,
+            balance: wallet.balance.toJSON(),
+            idempotentReplay: false,
+            failureCode: tx.failureCode,
+          };
+        }
+
+        
+        const revCheck = ReversalRules.validate(tx, reference);
+        if (!revCheck.ok) {
+          tx.reject(revCheck.failureCode!);
+          await txs.create(tx);
+          await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
+          return {
+            transactionId: tx.id,
+            status: tx.status,
+            balance: wallet.balance.toJSON(),
+            idempotentReplay: false,
+            failureCode: tx.failureCode,
+          };
+        }
+        const priorReversals = await txs.findByIdempotencyKey(`reversal:${reference.id}:${tx.kind}`);
+        const priorList = priorReversals ? [priorReversals] : [];
+        if (ReversalRules.alreadyReversedBy(tx.kind, priorList)) {
+          tx.reject(FailureCode.REFERENCE_ALREADY_REVERSED);
+          await txs.create(tx);
+          await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
+          return {
+            transactionId: tx.id,
+            status: tx.status,
+            balance: wallet.balance.toJSON(),
+            idempotentReplay: false,
+            failureCode: tx.failureCode,
+          };
+        }
+      }
+
+      const effect = WagerRules.balanceEffect(tx, reference ?? undefined);
+      if (effect.affectsBalance && effect.direction) {
+        let change;
+        try {
+          change = effect.direction === LedgerDirection.Debit
+            ? wallet.debit(money)
+            : wallet.credit(money);
+        } catch (e: any) {
+          
+          const failure = input.kind === WagerTransactionKind.Bet
+            ? FailureCode.INSUFFICIENT_FUNDS
+            : FailureCode.NEGATIVE_BALANCE_ON_REVERSAL;
+          tx.reject(failure);
+          await txs.create(tx);
+          await wallets.save(wallet);
+          await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
+          return {
+            transactionId: tx.id,
+            status: tx.status,
+            balance: wallet.balance.toJSON(),
+            idempotentReplay: false,
+            failureCode: tx.failureCode,
+          };
+        }
+
+        const entry = WalletLedgerEntry.create({
+          id: randomUUID(),
+          walletId: wallet.id,
+          transactionId: tx.id,
+          direction: effect.direction,
+          money,
+          balanceBefore: change.balanceBefore,
+          balanceAfter: change.balanceAfter,
+          createdAt: new Date(),
+        });
+        await ledger.append(entry);
+        await wallets.save(wallet);
+
+        await outbox.save(OutboxMessage.enqueue(
+          WalletBalanceChanged.from({
+            eventId: randomUUID(),
+            aggregateId: wallet.id,
+            correlationId: input.correlationId ?? tx.id,
+            occurredAt: new Date(),
+            data: {
+              walletId: wallet.id,
+              transactionId: tx.id,
+              direction: effect.direction,
+              money: money.toJSON(),
+              balanceBefore: change.balanceBefore.toJSON(),
+              balanceAfter: change.balanceAfter.toJSON(),
+              walletVersion: wallet.version,
+            },
+          }),
+        ));
+      }
+
+     
+      tx.markProcessed(reference?.id, new Date());
+      await txs.create(tx);
+      await outbox.save(OutboxMessage.enqueue(
+        WagerTransactionProcessed.from({
+          eventId: randomUUID(),
+          aggregateId: tx.id,
+          correlationId: input.correlationId ?? tx.id,
+          occurredAt: new Date(),
+          data: {
+            transactionId: tx.id,
+            providerId: tx.providerId,
+            externalTransactionId: tx.externalTransactionId,
+            walletId: tx.walletId,
+            playerId: tx.playerId,
+            kind: tx.kind,
+            money: tx.money.toJSON(),
+          },
+        }),
+      ));
+
+      return {
+        transactionId: tx.id,
+        status: tx.status,
+        balance: wallet.balance.toJSON(),
+        idempotentReplay: false,
+      };
+    });
+  }
+
+  private rejectedEvent(tx: WagerTransaction, input: ProcessWagerTransactionInput) {
+    return WagerTransactionRejected.from({
+      eventId: randomUUID(),
+      aggregateId: tx.id,
+      correlationId: input.correlationId ?? tx.id,
+      occurredAt: new Date(),
+      data: {
+        transactionId: tx.id,
+        providerId: tx.providerId,
+        externalTransactionId: tx.externalTransactionId,
+        walletId: tx.walletId,
+        kind: tx.kind,
+        money: tx.money.toJSON(),
+        failureCode: tx.failureCode!,
+      },
+    });
+  }
+}
