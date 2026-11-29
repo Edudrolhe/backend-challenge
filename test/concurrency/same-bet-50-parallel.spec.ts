@@ -37,7 +37,7 @@ describe('concorrência: 50 envios paralelos da mesma aposta', () => {
       providerId: 'p',
       externalTransactionId: 'e1',
       idempotencyKey: 'p:e1',
-      playerId: 'pl',
+      playerId: randomUUID(),
       walletId,
       roundId: 'r',
       gameId: 'g',

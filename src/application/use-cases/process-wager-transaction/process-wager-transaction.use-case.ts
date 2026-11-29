@@ -95,6 +95,20 @@ export class ProcessWagerTransactionUseCase {
       const wallet = await wallets.findByIdForUpdate(input.walletId);
       if (!wallet) throw new WalletNotFoundError();
 
+      const existingAfterLock = await txs.findByIdempotencyKey(input.idempotencyKey);
+      if (existingAfterLock) {
+        if (!existingAfterLock.matchesPayload(payloadHash)) {
+          throw new IdempotencyConflictError();
+        }
+        return done({
+          transactionId: existingAfterLock.id,
+          status: existingAfterLock.status,
+          balance: wallet.balance.toJSON(),
+          idempotentReplay: true,
+          failureCode: existingAfterLock.failureCode,
+        });
+      }
+
       
       const tx = WagerTransaction.create({
         id: randomUUID(),
@@ -191,6 +205,7 @@ export class ProcessWagerTransactionUseCase {
       }
 
       const effect = WagerRules.balanceEffect(tx, reference ?? undefined);
+      let txCreated = false;
       if (effect.affectsBalance && effect.direction) {
         let change;
         try {
@@ -214,6 +229,9 @@ export class ProcessWagerTransactionUseCase {
             failureCode: tx.failureCode,
           });
         }
+
+        await txs.create(tx);
+        txCreated = true;
 
         const entry = WalletLedgerEntry.create({
           id: randomUUID(),
@@ -249,7 +267,11 @@ export class ProcessWagerTransactionUseCase {
 
      
       tx.markProcessed(reference?.id, new Date());
-      await txs.create(tx);
+      if (txCreated) {
+        await txs.update(tx);
+      } else {
+        await txs.create(tx);
+      }
       await outbox.save(OutboxMessage.enqueue(
         WagerTransactionProcessed.from({
           eventId: randomUUID(),

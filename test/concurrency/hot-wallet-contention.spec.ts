@@ -38,7 +38,7 @@ describe('concorrência: hot wallet', () => {
       providerId: 'p',
       externalTransactionId: id,
       idempotencyKey: `p:${id}`,
-      playerId: 'pl',
+      playerId: randomUUID(),
       walletId,
       roundId: 'r',
       gameId: 'g',

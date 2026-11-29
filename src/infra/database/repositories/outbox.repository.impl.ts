@@ -35,7 +35,8 @@ export class OutboxRepositoryImpl implements OutboxRepository {
 
   async findDue(limit: number): Promise<OutboxMessage[]> {
     const now = new Date();
-    const rows = await this.em.getConnection().execute<OutboxRow[]>(
+    const conn = this.em.getTransactionContext() ?? this.em.getConnection().getKnex();
+    const result = await conn.raw(
       `SELECT *
        FROM outbox_messages
        WHERE published_at IS NULL
@@ -45,6 +46,7 @@ export class OutboxRepositoryImpl implements OutboxRepository {
        FOR UPDATE SKIP LOCKED`,
       [now, limit],
     );
+    const rows = (result.rows ?? result) as OutboxRow[];
 
     return rows.map((row) =>
       OutboxMessage.rehydrate({
