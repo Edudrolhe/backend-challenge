@@ -24,6 +24,8 @@ import { ReconciliationController } from '@infra/http/controllers/reconciliation
 
 import { DomainExceptionFilter } from '@infra/http/filters/domain-exception.filter';
 import { AuthGuard } from '@infra/http/guards/auth.guard';
+import { HealthIndicator } from '@infra/observability/health.indicator';
+import { MetricsService } from '@infra/observability/metrics.service';
 
 import { WagerTransactionConsumer } from '@infra/messaging/sqs/wager-transaction.consumer';
 import { OutboxPublisherService } from '@infra/messaging/outbox/outbox-publisher.service';
@@ -99,7 +101,13 @@ Object.assign(process.env, env);
       inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory'],
     },
 
-    
+    MetricsService,
+    {
+      provide: HealthIndicator,
+      useFactory: (orm: MikroORM) => new HealthIndicator(orm),
+      inject: [MikroORM],
+    },
+
     { provide: APP_FILTER, useClass: DomainExceptionFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
 

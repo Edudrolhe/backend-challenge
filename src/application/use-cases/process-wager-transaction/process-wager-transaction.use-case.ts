@@ -20,7 +20,8 @@ import { WagerTransactionRepository } from '@domain/wager-transaction/wager-tran
 import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository';
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
 import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
-import { PayloadHashService } from '@app/services/payload-hash.service';
+import { PayloadHashService } from '@app/services/payload-hash.service.js';
+import { MetricsService } from '@infra/observability/metrics.service.js';
 import { ProcessWagerTransactionInput, ProcessWagerTransactionOutput } from './process-wager-transaction.dto.js';
 
 export class IdempotencyConflictError extends Error {
@@ -40,9 +41,11 @@ export class ProcessWagerTransactionUseCase {
     private readonly transactions: (em: any) => WagerTransactionRepository,
     private readonly ledger: (em: any) => WalletLedgerRepository,
     private readonly outbox: (em: any) => OutboxRepository,
+    private readonly metrics?: MetricsService,
   ) {}
 
   async execute(input: ProcessWagerTransactionInput): Promise<ProcessWagerTransactionOutput> {
+    const start = Date.now();
     const money = Money.from(input.money);
     const payloadHash = PayloadHashService.compute({
       providerId: input.providerId,
@@ -63,6 +66,15 @@ export class ProcessWagerTransactionUseCase {
       const ledger = this.ledger(em);
       const outbox = this.outbox(em);
 
+      const done = (out: ProcessWagerTransactionOutput): ProcessWagerTransactionOutput => {
+        this.metrics?.inc('wager_transaction', { status: String(out.status), kind: String(input.kind) });
+        if (out.idempotentReplay) {
+          this.metrics?.inc('wager_transaction_duplicate_detected', { kind: String(input.kind) });
+        }
+        this.metrics?.observeLatency(Date.now() - start);
+        return out;
+      };
+
       
       const existing = await txs.findByIdempotencyKey(input.idempotencyKey);
       if (existing) {
@@ -70,13 +82,13 @@ export class ProcessWagerTransactionUseCase {
           throw new IdempotencyConflictError();
         }
         const wallet = await wallets.findById(existing.walletId);
-        return {
+        return done({
           transactionId: existing.id,
           status: existing.status,
           balance: (wallet?.balance ?? Money.zero(money.currency)).toJSON(),
           idempotentReplay: true,
           failureCode: existing.failureCode,
-        };
+        });
       }
 
       
@@ -125,12 +137,12 @@ export class ProcessWagerTransactionUseCase {
               },
             }),
           ));
-          return {
+          return done({
             transactionId: tx.id,
             status: tx.status,
             balance: wallet.balance.toJSON(),
             idempotentReplay: false,
-          };
+          });
         }
 
         
@@ -139,13 +151,13 @@ export class ProcessWagerTransactionUseCase {
           tx.reject(refCheck.failureCode!);
           await txs.create(tx);
           await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
-          return {
+          return done({
             transactionId: tx.id,
             status: tx.status,
             balance: wallet.balance.toJSON(),
             idempotentReplay: false,
             failureCode: tx.failureCode,
-          };
+          });
         }
 
         
@@ -154,13 +166,13 @@ export class ProcessWagerTransactionUseCase {
           tx.reject(revCheck.failureCode!);
           await txs.create(tx);
           await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
-          return {
+          return done({
             transactionId: tx.id,
             status: tx.status,
             balance: wallet.balance.toJSON(),
             idempotentReplay: false,
             failureCode: tx.failureCode,
-          };
+          });
         }
         const priorReversals = await txs.findByIdempotencyKey(`reversal:${reference.id}:${tx.kind}`);
         const priorList = priorReversals ? [priorReversals] : [];
@@ -168,13 +180,13 @@ export class ProcessWagerTransactionUseCase {
           tx.reject(FailureCode.REFERENCE_ALREADY_REVERSED);
           await txs.create(tx);
           await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
-          return {
+          return done({
             transactionId: tx.id,
             status: tx.status,
             balance: wallet.balance.toJSON(),
             idempotentReplay: false,
             failureCode: tx.failureCode,
-          };
+          });
         }
       }
 
@@ -194,13 +206,13 @@ export class ProcessWagerTransactionUseCase {
           await txs.create(tx);
           await wallets.save(wallet);
           await outbox.save(OutboxMessage.enqueue(this.rejectedEvent(tx, input)));
-          return {
+          return done({
             transactionId: tx.id,
             status: tx.status,
             balance: wallet.balance.toJSON(),
             idempotentReplay: false,
             failureCode: tx.failureCode,
-          };
+          });
         }
 
         const entry = WalletLedgerEntry.create({
@@ -256,12 +268,12 @@ export class ProcessWagerTransactionUseCase {
         }),
       ));
 
-      return {
+      return done({
         transactionId: tx.id,
         status: tx.status,
         balance: wallet.balance.toJSON(),
         idempotentReplay: false,
-      };
+      });
     });
   }
 
