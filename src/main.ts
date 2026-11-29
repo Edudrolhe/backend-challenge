@@ -4,10 +4,12 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module.js';
+import { DomainExceptionFilter } from './infra/http/filters/domain-exception.filter.js';
 
 async function startWalletEngine(): Promise<void> {
   const logger = new Logger('WalletEngine');
   const app = await NestFactory.create(AppModule);
+  app.useGlobalFilters(new DomainExceptionFilter());
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);
