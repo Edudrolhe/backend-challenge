@@ -26,6 +26,7 @@ import { DomainExceptionFilter } from '@infra/http/filters/domain-exception.filt
 import { AuthGuard } from '@infra/http/guards/auth.guard';
 
 import { WagerTransactionConsumer } from '@infra/messaging/sqs/wager-transaction.consumer';
+import { OutboxPublisherService } from '@infra/messaging/outbox/outbox-publisher.service';
 import { loadEnv } from '@shared/infra/config/env.schema';
 
 const env = loadEnv();
@@ -102,7 +103,12 @@ Object.assign(process.env, env);
     { provide: APP_FILTER, useClass: DomainExceptionFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
 
-    
+    {
+      provide: OutboxPublisherService,
+      useFactory: (uow: UnitOfWork, o: any) => new OutboxPublisherService(uow, o),
+      inject: [UOW, 'OutboxRepoFactory'],
+    },
+
     WagerTransactionConsumer,
   ],
 })

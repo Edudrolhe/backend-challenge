@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "dev:bun": "bun --watch src/main.ts",
     "start:bun": "bun src/main.ts",
+    "worker:outbox": "bun src/infra/messaging/outbox/outbox-publisher.worker.ts",
     "test": "bun test src",
     "test:integration": "bun test test/integration",
     "test:concurrency": "bun test test/concurrency",
