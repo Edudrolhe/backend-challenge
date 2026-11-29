@@ -1,0 +1,13 @@
+import { EntityManager } from '@mikro-orm/postgresql';
+
+export interface UnitOfWork {
+  run<T>(fn: (em: EntityManager) => Promise<T>): Promise<T>;
+}
+
+export class MikroOrmUnitOfWork implements UnitOfWork {
+  constructor(private readonly em: EntityManager) {}
+
+  run<T>(fn: (em: EntityManager) => Promise<T>): Promise<T> {
+    return this.em.transactional((txEm) => fn(txEm));
+  }
+}
