@@ -10,6 +10,6 @@ export class MikroOrmUnitOfWork implements UnitOfWork {
   constructor(private readonly em: EntityManager) {}
 
   run<T>(fn: (em: EntityManager) => Promise<T>): Promise<T> {
-    return this.em.transactional((txEm) => fn(txEm));
+    return this.em.fork().transactional((txEm) => fn(txEm));
   }
 }

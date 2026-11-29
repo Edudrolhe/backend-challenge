@@ -7,13 +7,24 @@ fallback) e `UNIQUE(transaction_id, wallet_id)` no ledger. Não há lock global.
 
 ## 2. Dinheiro
 `Money` imutável baseado em `decimal.js`, entrada e serialização como **string decimal**
-com 2 casas. Persistido em `numeric(20,2)` e `currency varchar(3)`. Nunca `number`/`float`.
+com 2 casas. Nunca `number`/`float`.
+
+**Mapeamento string ↔ ORM:**
+- **Domínio/API:** `amount` como string decimal (`"10.00"`), `currency` como string ISO (`"BRL"`).
+- **ORM/Postgres:** `amount`/`balance`/`balance_before`/`balance_after` como `numeric(20,2)`, `currency` como `varchar(3)`.
+- **Conversão:** ORM lê/escreve valores numéricos do banco como string/decimal controlado; domínio converte via `Money.from({ amount, currency })` e expõe `toJSON()`/string formatada com 2 casas.
 
 ## 3. Idempotência
 - Header `Idempotency-Key` = fonte da verdade (default `providerId:externalTransactionId`).
 - `payloadHash` = SHA-256 de JSON canônico (chaves ordenadas) do subconjunto de negócio.
 - Mesma key + payload idêntico → replay; payload divergente → `409 PAYLOAD_CONFLICT`.
 - **Persistente**: `UNIQUE(idempotency_key)` no banco.
+
+**Algoritmo do payloadHash (JSON canônico):**
+1. Seleciona subconjunto de negócio (campos que definem semanticamente a operação, ex.: provider, externalTransactionId, wallet/player, kind, amount, currency, referência).
+2. Serializa em JSON canônico com chaves ordenadas recursivamente (mesma estrutura lógica => mesma string).
+3. Calcula `SHA-256` da string canônica e persiste o hash hex.
+4. No recebimento, recalcula o hash; mesma `idempotency_key` + hash igual = replay idempotente, hash diferente = conflito (`PAYLOAD_CONFLICT`).
 
 ## 4. Referências fora de ordem
 `REFUND`/`ROLLBACK` sem referência viram `PENDING_REFERENCE`. Worker agendado

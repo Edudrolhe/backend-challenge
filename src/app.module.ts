@@ -72,8 +72,8 @@ Object.assign(process.env, env);
     // Use cases
     {
       provide: CreateWalletUseCase,
-      useFactory: (uow: UnitOfWork, w: any, l: any, o: any) => new CreateWalletUseCase(uow, w, l, o),
-      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory', 'OutboxRepoFactory'],
+      useFactory: (uow: UnitOfWork, w: any, l: any, o: any, t: any) => new CreateWalletUseCase(uow, w, l, o, t),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory', 'OutboxRepoFactory', 'WagerTxRepoFactory'],
     },
     {
       provide: ProcessWagerTransactionUseCase,
