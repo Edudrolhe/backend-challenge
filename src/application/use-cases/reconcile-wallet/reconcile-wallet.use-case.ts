@@ -5,7 +5,7 @@ import type { MoneyProps } from '@shared/domain/value-objects/money';
 import { DomainError } from '@shared/domain/errors/domain-error.js';
 import { WalletRepository } from '@domain/wallet/wallet.repository';
 import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository';
-import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import type { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { MetricsService } from '@infra/observability/metrics.service.js';
 
 export interface ReconcileOutput {

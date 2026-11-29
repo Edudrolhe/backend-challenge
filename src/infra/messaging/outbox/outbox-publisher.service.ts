@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
-import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import type { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { loadEnv } from '@shared/infra/config/env.schema';
 import { SqsClient } from '../sqs/sqs.client.js';
 

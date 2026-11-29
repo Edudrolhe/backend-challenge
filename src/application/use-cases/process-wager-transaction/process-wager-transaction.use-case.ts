@@ -19,7 +19,7 @@ import { WalletRepository } from '@domain/wallet/wallet.repository';
 import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository';
 import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository';
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
-import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import type { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { PayloadHashService } from '@app/services/payload-hash.service.js';
 import { MetricsService } from '@infra/observability/metrics.service.js';
 import { ProcessWagerTransactionInput, ProcessWagerTransactionOutput } from './process-wager-transaction.dto.js';

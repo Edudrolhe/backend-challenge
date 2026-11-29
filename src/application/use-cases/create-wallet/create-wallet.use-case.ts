@@ -12,7 +12,7 @@ import { WalletRepository } from '@domain/wallet/wallet.repository';
 import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository';
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
 import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository.js';
-import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import type { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { CreateWalletInput, CreateWalletOutput } from './create-wallet.dto.js';
 
 export class WalletAlreadyExistsError extends Error {

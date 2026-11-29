@@ -54,10 +54,10 @@ export class OutboxRepositoryImpl implements OutboxRepository {
         aggregateId: row.aggregate_id,
         eventType: row.event_type,
         payload: row.payload,
-        occurredAt: row.occurred_at,
+        occurredAt: new Date(row.occurred_at),
         attempts: row.attempts,
-        nextAttemptAt: row.next_attempt_at ?? undefined,
-        publishedAt: row.published_at ?? undefined,
+        nextAttemptAt: row.next_attempt_at ? new Date(row.next_attempt_at) : undefined,
+        publishedAt: row.published_at ? new Date(row.published_at) : undefined,
       }),
     );
   }

@@ -4,7 +4,8 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { MikroORM, EntityManager } from '@mikro-orm/postgresql';
 import { mikroOrmConfig } from '@infra/database/mikro-orm.config';
 
-import { MikroOrmUnitOfWork, UnitOfWork, UOW } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import { MikroOrmUnitOfWork, UOW } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import type { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { WalletRepositoryImpl } from '@infra/database/repositories/wallet.repository.impl';
 import { WagerTransactionRepositoryImpl } from '@infra/database/repositories/wager-transaction.repository.impl';
 import { LedgerRepositoryImpl } from '@infra/database/repositories/ledger.repository.impl';

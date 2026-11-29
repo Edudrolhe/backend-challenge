@@ -101,6 +101,13 @@ export class WagerTransactionConsumer implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    if (parsed?.type !== 'WagerTransactionRequested' || !parsed?.data?.providerId) {
+      this.logger.warn(`ignoring unsupported SQS message: ${m.id}`);
+      await this.sqs.ack(this.env.SQS_QUEUE_URL!, m.receipt);
+      this.visibility.untrack(m.receipt);
+      return;
+    }
+
     const payloadHash = PayloadHashService.compute({
       providerId: parsed.data.providerId,
       externalTransactionId: parsed.data.externalTransactionId,

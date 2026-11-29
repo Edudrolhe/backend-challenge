@@ -4,7 +4,7 @@ import { WagerTransactionStatus } from '@domain/wager-transaction/wager-transact
 import { WagerTransactionKind } from '@domain/wager-transaction/wager-transaction.kind';
 import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository';
 import { ProcessWagerTransactionUseCase } from '../process-wager-transaction/process-wager-transaction.use-case.js';
-import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import type { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { OutboxMessage } from '@domain/outbox/outbox-message.entity';
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
 import { WagerTransactionRejected } from '@domain/events/wager-transaction-rejected';
