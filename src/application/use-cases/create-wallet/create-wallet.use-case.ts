@@ -9,7 +9,7 @@ import { WalletRepository } from '@domain/wallet/wallet.repository';
 import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository';
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
 import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
-import { CreateWalletInput, CreateWalletOutput } from './create-wallet.dto';
+import { CreateWalletInput, CreateWalletOutput } from './create-wallet.dto.js';
 
 export class WalletAlreadyExistsError extends Error {
   constructor() { super('Wallet already exists for player+currency'); }

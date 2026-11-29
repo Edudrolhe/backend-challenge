@@ -1,48 +1,109 @@
+import 'reflect-metadata';
 import { Module } from '@nestjs/common';
-import { MikroORM } from '@mikro-orm/postgresql';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { MikroORM, EntityManager } from '@mikro-orm/postgresql';
+import { mikroOrmConfig } from '@infra/database/mikro-orm.config';
 
-import { CreateWalletUseCase } from './application/use-cases/create-wallet/create-wallet.use-case.js';
-import { GetWalletLedgerUseCase } from './application/use-cases/get-wallet-ledger/get-wallet-ledger.use-case.js';
-import { mikroOrmConfig } from './infra/database/mikro-orm.config.js';
-import { LedgerRepositoryImpl } from './infra/database/repositories/ledger.repository.impl.js';
-import { OutboxRepositoryImpl } from './infra/database/repositories/outbox.repository.impl.js';
-import { WalletRepositoryImpl } from './infra/database/repositories/wallet.repository.impl.js';
-import { MikroOrmUnitOfWork } from './infra/database/unit-of-work/mikro-orm-unit-of-work.js';
-import { WalletsController } from './infra/http/controllers/wallets.controller.js';
+import { MikroOrmUnitOfWork, UnitOfWork, UOW } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import { WalletRepositoryImpl } from '@infra/database/repositories/wallet.repository.impl';
+import { WagerTransactionRepositoryImpl } from '@infra/database/repositories/wager-transaction.repository.impl';
+import { LedgerRepositoryImpl } from '@infra/database/repositories/ledger.repository.impl';
+import { InboxRepositoryImpl } from '@infra/database/repositories/inbox.repository.impl';
+import { OutboxRepositoryImpl } from '@infra/database/repositories/outbox.repository.impl';
+
+import { CreateWalletUseCase } from '@app/use-cases/create-wallet/create-wallet.use-case';
+import { ProcessWagerTransactionUseCase } from '@app/use-cases/process-wager-transaction/process-wager-transaction.use-case';
+import { ReprocessPendingReferenceUseCase } from '@app/use-cases/reprocess-pending-reference/reprocess-pending-reference.use-case';
+import { ReconcileWalletUseCase } from '@app/use-cases/reconcile-wallet/reconcile-wallet.use-case';
+import { GetWalletLedgerUseCase } from '@app/use-cases/get-wallet-ledger/get-wallet-ledger.use-case';
+
+import { HealthController } from '@infra/http/controllers/health.controller';
+import { WalletsController } from '@infra/http/controllers/wallets.controller';
+import { WageringTransactionsController } from '@infra/http/controllers/wagering-transactions.controller';
+import { ReconciliationController } from '@infra/http/controllers/reconciliation.controller';
+
+import { DomainExceptionFilter } from '@infra/http/filters/domain-exception.filter';
+import { AuthGuard } from '@infra/http/guards/auth.guard';
+
+import { WagerTransactionConsumer } from '@infra/messaging/sqs/wager-transaction.consumer';
+import { loadEnv } from '@shared/infra/config/env.schema';
+
+const env = loadEnv();
+Object.assign(process.env, env);
 
 @Module({
-  controllers: [WalletsController],
+  controllers: [
+    HealthController,
+    WalletsController,
+    WageringTransactionsController,
+    ReconciliationController,
+  ],
   providers: [
+    
     {
       provide: MikroORM,
       useFactory: async () => MikroORM.init(mikroOrmConfig),
     },
     {
-      provide: MikroOrmUnitOfWork,
+      provide: EntityManager,
+      useFactory: (orm: MikroORM) => orm.em.fork(),
       inject: [MikroORM],
-      useFactory: (orm: MikroORM) => new MikroOrmUnitOfWork(orm.em),
     },
     {
+      provide: MikroOrmUnitOfWork,
+      useFactory: (em: EntityManager) => new MikroOrmUnitOfWork(em),
+      inject: [EntityManager],
+    },
+    {
+      provide: UOW,
+      useExisting: MikroOrmUnitOfWork,
+    },
+
+    
+    { provide: 'WalletRepoFactory', useFactory: () => (em: EntityManager) => new WalletRepositoryImpl(em) },
+    { provide: 'WagerTxRepoFactory', useFactory: () => (em: EntityManager) => new WagerTransactionRepositoryImpl(em) },
+    { provide: 'LedgerRepoFactory', useFactory: () => (em: EntityManager) => new LedgerRepositoryImpl(em) },
+    { provide: 'InboxRepoFactory', useFactory: () => (em: EntityManager) => new InboxRepositoryImpl(em) },
+    { provide: 'OutboxRepoFactory', useFactory: () => (em: EntityManager) => new OutboxRepositoryImpl(em) },
+
+    // Use cases
+    {
       provide: CreateWalletUseCase,
-      inject: [MikroOrmUnitOfWork],
-      useFactory: (uow: MikroOrmUnitOfWork) =>
-        new CreateWalletUseCase(
-          uow,
-          (em) => new WalletRepositoryImpl(em as any),
-          (em) => new LedgerRepositoryImpl(em as any),
-          (em) => new OutboxRepositoryImpl(em as any),
-        ),
+      useFactory: (uow: UnitOfWork, w: any, l: any, o: any) => new CreateWalletUseCase(uow, w, l, o),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory', 'OutboxRepoFactory'],
+    },
+    {
+      provide: ProcessWagerTransactionUseCase,
+      useFactory: (uow: UnitOfWork, w: any, t: any, l: any, o: any) =>
+        new ProcessWagerTransactionUseCase(uow, w, t, l, o),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'WagerTxRepoFactory', 'LedgerRepoFactory', 'OutboxRepoFactory'],
+    },
+    {
+      provide: ReprocessPendingReferenceUseCase,
+      useFactory: (uow: UnitOfWork, t: any, o: any, p: ProcessWagerTransactionUseCase) =>
+        new ReprocessPendingReferenceUseCase(uow, t, o, p, {
+          maxAttempts: Number(process.env.PENDING_REFERENCE_MAX_ATTEMPTS ?? 10),
+          ttlHours: Number(process.env.PENDING_REFERENCE_TTL_HOURS ?? 24),
+        }),
+      inject: [MikroOrmUnitOfWork, 'WagerTxRepoFactory', 'OutboxRepoFactory', ProcessWagerTransactionUseCase],
+    },
+    {
+      provide: ReconcileWalletUseCase,
+      useFactory: (uow: UnitOfWork, w: any, l: any) => new ReconcileWalletUseCase(uow, w, l),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory'],
     },
     {
       provide: GetWalletLedgerUseCase,
-      inject: [MikroOrmUnitOfWork],
-      useFactory: (uow: MikroOrmUnitOfWork) =>
-        new GetWalletLedgerUseCase(
-          uow,
-          (em) => new WalletRepositoryImpl(em as any),
-          (em) => new LedgerRepositoryImpl(em as any),
-        ),
+      useFactory: (uow: UnitOfWork, w: any, l: any) => new GetWalletLedgerUseCase(uow, w, l),
+      inject: [MikroOrmUnitOfWork, 'WalletRepoFactory', 'LedgerRepoFactory'],
     },
+
+    
+    { provide: APP_FILTER, useClass: DomainExceptionFilter },
+    { provide: APP_GUARD, useClass: AuthGuard },
+
+    
+    WagerTransactionConsumer,
   ],
 })
 export class AppModule {}

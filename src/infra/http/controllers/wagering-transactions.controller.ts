@@ -1,15 +1,15 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post } from '@nestjs/common';
-import { ProcessWagerTransactionUseCase } from '@app/use-cases/process-wager-transaction/process-wager-transaction.use-case';
-import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository';
-import { submitTransactionSchema } from '../dtos/submit-transaction.request';
-import { MikroOrmUnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { ProcessWagerTransactionUseCase } from '@app/use-cases/process-wager-transaction/process-wager-transaction.use-case.js';
+import { WagerTransactionRepository } from '@domain/wager-transaction/wager-transaction.repository.js';
+import { UnitOfWork, UOW } from '@infra/database/unit-of-work/mikro-orm-unit-of-work.js';
+import { submitTransactionSchema } from '../dtos/submit-transaction.request.js';
 
 @Controller()
 export class WageringTransactionsController {
   constructor(
     private readonly process: ProcessWagerTransactionUseCase,
-    private readonly uow: MikroOrmUnitOfWork,
-    private readonly txs: () => WagerTransactionRepository,
+    @Inject(UOW) private readonly uow: UnitOfWork,
+    @Inject('WagerTxRepoFactory') private readonly txs: (em: any) => WagerTransactionRepository,
   ) {}
 
   @Post('wagering/transactions')
@@ -46,7 +46,7 @@ export class WageringTransactionsController {
 
   @Get('wagering/transactions/:transactionId')
   async getById(@Param('transactionId') id: string) {
-    const tx = await this.uow.run((em) => this.txs().findById(id));
+    const tx = await this.uow.run((em) => this.txs(em).findById(id));
     if (!tx) return null;
     return {
       transactionId: tx.id,
@@ -65,7 +65,7 @@ export class WageringTransactionsController {
     @Param('providerId') providerId: string,
     @Param('externalTransactionId') ext: string,
   ) {
-    const tx = await this.uow.run((em) => this.txs().findByExternal(providerId, ext));
+    const tx = await this.uow.run((em) => this.txs(em).findByExternal(providerId, ext));
     if (!tx) return null;
     return {
       transactionId: tx.id,

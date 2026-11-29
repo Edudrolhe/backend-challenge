@@ -21,7 +21,7 @@ import { WalletLedgerRepository } from '@domain/ledger/wallet-ledger.repository'
 import { OutboxRepository } from '@domain/outbox/outbox.repository';
 import { UnitOfWork } from '@infra/database/unit-of-work/mikro-orm-unit-of-work';
 import { PayloadHashService } from '@app/services/payload-hash.service';
-import { ProcessWagerTransactionInput, ProcessWagerTransactionOutput } from './process-wager-transaction.dto';
+import { ProcessWagerTransactionInput, ProcessWagerTransactionOutput } from './process-wager-transaction.dto.js';
 
 export class IdempotencyConflictError extends Error {
   readonly code = FailureCode.PAYLOAD_CONFLICT;

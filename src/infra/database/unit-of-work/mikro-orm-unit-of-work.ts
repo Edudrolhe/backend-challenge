@@ -1,5 +1,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 
+export const UOW = Symbol('UOW');
+
 export interface UnitOfWork {
   run<T>(fn: (em: EntityManager) => Promise<T>): Promise<T>;
 }
