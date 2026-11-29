@@ -13,7 +13,6 @@
     "resolveJsonModule": true,
     "types": ["node", "bun-types"],
     "outDir": "dist",
-    "rootDir": "src",
     "paths": {
       "@shared/*": ["./src/shared/*"],
       "@domain/*": ["./src/domain/*"],
@@ -21,5 +20,5 @@
       "@infra/*": ["./src/infra/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

@@ -9,7 +9,7 @@ export class WalletPersistenceEntity {
   @Property({ fieldName: 'player_id', type: 'uuid' })
   playerId!: string;
 
-  @Property({ fieldName: 'currency', length: 3 })
+  @Property({ type: 'string',  fieldName: 'currency', length: 3 })
   currency!: string;
 
   @Property({ fieldName: 'balance', type: 'numeric', precision: 20, scale: 2 })

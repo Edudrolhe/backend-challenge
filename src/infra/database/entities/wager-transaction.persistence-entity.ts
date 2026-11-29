@@ -7,16 +7,16 @@ export class WagerTransactionPersistenceEntity {
   @PrimaryKey({ type: 'uuid' })
   id!: string;
 
-  @Property({ fieldName: 'provider_id' })
+  @Property({ type: 'string',  fieldName: 'provider_id' })
   providerId!: string;
 
-  @Property({ fieldName: 'external_transaction_id' })
+  @Property({ type: 'string',  fieldName: 'external_transaction_id' })
   externalTransactionId!: string;
 
-  @Property({ fieldName: 'idempotency_key' })
+  @Property({ type: 'string',  fieldName: 'idempotency_key' })
   idempotencyKey!: string;
 
-  @Property({ fieldName: 'payload_hash', length: 64 })
+  @Property({ type: 'string',  fieldName: 'payload_hash', length: 64 })
   payloadHash!: string;
 
   @Property({ fieldName: 'wallet_id', type: 'uuid' })
@@ -25,31 +25,31 @@ export class WagerTransactionPersistenceEntity {
   @Property({ fieldName: 'player_id', type: 'uuid' })
   playerId!: string;
 
-  @Property({ fieldName: 'round_id' })
+  @Property({ type: 'string',  fieldName: 'round_id' })
   roundId!: string;
 
-  @Property({ fieldName: 'game_id' })
+  @Property({ type: 'string',  fieldName: 'game_id' })
   gameId!: string;
 
-  @Property({ fieldName: 'kind' })
+  @Property({ type: 'string',  fieldName: 'kind' })
   kind!: string;
 
   @Property({ fieldName: 'amount', type: 'numeric', precision: 20, scale: 2 })
   amount!: string;
 
-  @Property({ fieldName: 'currency', length: 3 })
+  @Property({ type: 'string',  fieldName: 'currency', length: 3 })
   currency!: string;
 
-  @Property({ fieldName: 'reference_external_transaction_id', nullable: true })
+  @Property({ type: 'string',  fieldName: 'reference_external_transaction_id', nullable: true })
   referenceExternalTransactionId?: string;
 
   @Property({ fieldName: 'reference_transaction_id', type: 'uuid', nullable: true })
   referenceTransactionId?: string;
 
-  @Property({ fieldName: 'status' })
+  @Property({ type: 'string',  fieldName: 'status' })
   status!: string;
 
-  @Property({ fieldName: 'failure_code', nullable: true })
+  @Property({ type: 'string',  fieldName: 'failure_code', nullable: true })
   failureCode?: string;
 
   @Property({ fieldName: 'created_at', type: 'timestamptz' })

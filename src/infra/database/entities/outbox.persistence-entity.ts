@@ -6,10 +6,10 @@ export class OutboxPersistenceEntity {
   @PrimaryKey({ type: 'uuid' })
   id!: string;
 
-  @Property({ fieldName: 'aggregate_id' })
+  @Property({ type: 'string',  fieldName: 'aggregate_id' })
   aggregateId!: string;
 
-  @Property({ fieldName: 'event_type' })
+  @Property({ type: 'string',  fieldName: 'event_type' })
   eventType!: string;
 
   @Property({ fieldName: 'payload', type: 'jsonb' })

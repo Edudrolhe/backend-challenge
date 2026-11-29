@@ -6,13 +6,13 @@ export class InboxPersistenceEntity {
   @PrimaryKey({ type: 'uuid' })
   id!: string;
 
-  @Property({ fieldName: 'message_id' })
+  @Property({ type: 'string',  fieldName: 'message_id' })
   messageId!: string;
 
-  @Property({ fieldName: 'consumer_name' })
+  @Property({ type: 'string',  fieldName: 'consumer_name' })
   consumerName!: string;
 
-  @Property({ fieldName: 'payload_hash', length: 64 })
+  @Property({ type: 'string',  fieldName: 'payload_hash', length: 64 })
   payloadHash!: string;
 
   @Property({ fieldName: 'received_at', type: 'timestamptz' })

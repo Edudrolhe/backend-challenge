@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsc-watch -p tsconfig.json --onSuccess \"sh -c 'tsc-alias -p tsconfig.json && node --env-file .env dist/main.js'\"",
+    "dev": "tsc-watch -p tsconfig.build.json --onSuccess \"sh -c 'tsc-alias -p tsconfig.build.json && node --env-file .env dist/main.js'\"",
     "start": "npm run build && node --env-file .env dist/main.js",
-    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "dev:bun": "bun --watch src/main.ts",
     "start:bun": "bun src/main.ts",
     "worker:outbox": "bun src/infra/messaging/outbox/outbox-publisher.worker.ts",
@@ -36,6 +36,7 @@
     "bun-types": "^1.4.5",
     "tsc-alias": "^1.9.12",
     "tsc-watch": "^6.2.1",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.7"
   }
 }

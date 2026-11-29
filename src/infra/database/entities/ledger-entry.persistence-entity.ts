@@ -12,13 +12,13 @@ export class LedgerEntryPersistenceEntity {
   @Property({ fieldName: 'transaction_id', type: 'uuid' })
   transactionId!: string;
 
-  @Property({ fieldName: 'direction' })
+  @Property({ type: 'string',  fieldName: 'direction' })
   direction!: string;
 
   @Property({ fieldName: 'amount', type: 'numeric', precision: 20, scale: 2 })
   amount!: string;
 
-  @Property({ fieldName: 'currency', length: 3 })
+  @Property({ type: 'string',  fieldName: 'currency', length: 3 })
   currency!: string;
 
   @Property({ fieldName: 'balance_before', type: 'numeric', precision: 20, scale: 2 })
